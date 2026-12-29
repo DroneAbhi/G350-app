@@ -1,0 +1,89 @@
+import SwiftUI
+
+struct JoystickView: View {
+    @Binding var xValue: UInt8
+    @Binding var yValue: UInt8
+    var label: String
+    @State private var dragOffset: CGSize = .zero
+
+    var body: some View {
+        VStack {
+            ZStack {
+                Circle()
+                    .stroke(Color.gray.opacity(0.5), lineWidth: 3)
+                    .frame(width: 140, height: 140)
+                Circle()
+                    .fill(Color.blue.opacity(0.8))
+                    .frame(width: 50, height: 50)
+                    .offset(dragOffset)
+                    .gesture(
+                        DragGesture()
+                            .onChanged { value in
+                                let radius: CGFloat = 45
+                                let clampedX = max(-radius, min(radius, value.translation.width))
+                                let clampedY = max(-radius, min(radius, value.translation.height))
+                                dragOffset = CGSize(width: clampedX, height: clampedY)
+                                
+                                xValue = UInt8(128 + (clampedX / radius) * 127)
+                                yValue = UInt8(128 - (clampedY / radius) * 127)
+                            }
+                            .onEnded { _ in
+                                dragOffset = .zero
+                                xValue = 128
+                                yValue = 128
+                            }
+                    )
+            }
+            Text(label)
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+    }
+}
+
+struct ContentView: View {
+    @StateObject private var drone = DroneConnection()
+    @State private var ipAddress = "192.168.0.1"
+    @State private var port = "8800"
+
+    var body: some View {
+        VStack(spacing: 16) {
+            // Top Status & Connection Bar
+            HStack {
+                Text(drone.status)
+                    .font(.subheadline.bold())
+                    .foregroundColor(drone.bytesReceived > 0 ? .green : .orange)
+                Spacer()
+                Text("RX: \(drone.bytesReceived)B (\(drone.lastPacketHex))")
+                    .font(.caption.monospaced())
+                Button("Connect 8800") {
+                    drone.connectToDrone(hostIP: ipAddress, port: 8800)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+
+            // Action Buttons
+            HStack(spacing: 20) {
+                Button("Takeoff") { drone.triggerCommand(0x01) }
+                    .buttonStyle(.bordered)
+                    .tint(.green)
+                Button("Land") { drone.triggerCommand(0x02) }
+                    .buttonStyle(.bordered)
+                    .tint(.blue)
+                Button("EMERGENCY STOP") { drone.triggerCommand(0x04) }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+            }
+
+            Spacer()
+
+            // Dual Virtual Joysticks (Mode 2)
+            HStack(spacing: 60) {
+                JoystickView(xValue: $drone.yaw, yValue: $drone.throttle, label: "Throttle / Yaw")
+                JoystickView(xValue: $drone.roll, yValue: $drone.pitch, label: "Pitch / Roll")
+            }
+            .padding(.bottom, 20)
+        }
+        .padding()
+    }
+}
