@@ -1,0 +1,36 @@
+version: 2.1
+
+jobs:
+  build-ipa:
+    macos:
+      xcode: "16.2.0"
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Build Unsigned Archive
+          command: |
+            xcodebuild -project "Crazyflie client.xcodeproj" \
+              -scheme "Crazyflie client" \
+              -configuration Release \
+              -sdk iphoneos \
+              -archivePath build/Crazyflie.xcarchive \
+              archive \
+              CODE_SIGN_IDENTITY="" \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGNING_ALLOWED=NO
+      - run:
+          name: Package IPA
+          command: |
+            mkdir -p build/Payload
+            cp -r build/Crazyflie.xcarchive/Products/Applications/*.app build/Payload/
+            cd build
+            zip -qr Crazyflie.ipa Payload
+      - store_artifacts:
+          path: build/Crazyflie.ipa
+          destination: Crazyflie.ipa
+
+workflows:
+  build:
+    jobs:
+      - build-ipa
