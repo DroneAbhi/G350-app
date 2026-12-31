@@ -8,13 +8,16 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Build Unsigned Archive
+          name: List Available Schemes
+          command: xcodebuild -list
+      - run:
+          name: Build Unsigned Archive from Package.swift
           command: |
-            xcodebuild -project "Crazyflie client.xcodeproj" \
-              -scheme "Crazyflie client" \
+            xcodebuild \
+              -scheme "G350-app" \
               -configuration Release \
-              -sdk iphoneos \
-              -archivePath build/Crazyflie.xcarchive \
+              -destination "generic/platform=iOS" \
+              -archivePath build/G350.xcarchive \
               archive \
               CODE_SIGN_IDENTITY="" \
               CODE_SIGNING_REQUIRED=NO \
@@ -23,12 +26,12 @@ jobs:
           name: Package IPA
           command: |
             mkdir -p build/Payload
-            cp -r build/Crazyflie.xcarchive/Products/Applications/*.app build/Payload/
+            cp -r build/G350.xcarchive/Products/Applications/*.app build/Payload/
             cd build
-            zip -qr Crazyflie.ipa Payload
+            zip -qr G350.ipa Payload
       - store_artifacts:
-          path: build/Crazyflie.ipa
-          destination: Crazyflie.ipa
+          path: build/G350.ipa
+          destination: G350.ipa
 
 workflows:
   build:
